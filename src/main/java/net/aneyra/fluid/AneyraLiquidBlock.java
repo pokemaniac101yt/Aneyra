@@ -93,6 +93,20 @@ public class AneyraLiquidBlock extends Block implements BucketPickup {
         this.cobblestone = cobblestone;
     }
 
+    public AneyraLiquidBlock(final FlowingFluid fluid, final BlockBehaviour.Properties properties) {
+        super(properties);
+        this.fluid = fluid;
+        this.stateCache = Lists.<FluidState>newArrayList();
+        this.stateCache.add(fluid.getSource(false));
+
+        for (int level = 1; level < 8; level++) {
+            this.stateCache.add(fluid.getFlowing(8 - level, false));
+        }
+
+        this.stateCache.add(fluid.getFlowing(8, true));
+        this.registerDefaultState(this.stateDefinition.any().setValue(LEVEL, 0));
+    }
+
     @Override
     protected VoxelShape getCollisionShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
         if (context.alwaysCollideWithFluid()) {

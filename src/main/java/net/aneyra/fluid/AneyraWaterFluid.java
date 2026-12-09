@@ -29,46 +29,56 @@ import net.minecraft.world.level.material.*;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public abstract class AneyraWaterFluid extends FlowingFluid {
-    Item Bucket = Items.WATER_BUCKET;
-    Block Block;
+    Supplier<Item> bucket;
+    Supplier<Block> block;
+    float heightFactor;
+    int ambientSoundFrequency;
+    SoundEvent ambientSoundEvent;
+    SoundSource ambientSoundSource;
+    int slopeFindDistance;
+    int dropOff;
+    int tickDelay;
 
-    int slopeFindDistance = 4;
-    int dropOff = 2;
-    int tickDelay = 10;
-
-    public void setBucket(Item Bucket) {
-        this.Bucket = Bucket;
+    protected AneyraWaterFluid(AneyraFluidProperties.WaterProperties properties) {
+        this.bucket = properties.bucket();
+        this.block = properties.block();
+        this.heightFactor = properties.heightFactor();
+        this.ambientSoundFrequency = properties.ambientSoundFrequency();
+        this.ambientSoundEvent = properties.ambientSoundEvent();
+        this.ambientSoundSource = properties.ambientSoundSource();
+        this.slopeFindDistance = properties.slopeFindDistance();
+        this.dropOff = properties.dropOff();
+        this.tickDelay = properties.tickDelay();
     }
-
-    public void setBlock(Block Block){this.Block = Block;}
 
     @Override
     public Item getBucket() {
-        return Bucket;
+        return bucket.get();
     }
 
     @Override
     public float getOwnHeight(FluidState fluidState) {
-        return fluidState.getAmount() / 8.0F;
+        return fluidState.getAmount() / heightFactor;
     }
 
     @Override
     protected BlockState createLegacyBlock(FluidState state) {
-        return Block.defaultBlockState().setValue(LiquidBlock.LEVEL, getLegacyLevel(state));
+        return block.get().defaultBlockState().setValue(LiquidBlock.LEVEL, getLegacyLevel(state));
     }
 
     @Override
     public void animateTick(final Level level, final BlockPos pos, final FluidState fluidState, final RandomSource random) {
         if (!fluidState.isSource() && !(Boolean)fluidState.getValue(FALLING)) {
-            if (random.nextInt(64) == 0) {
+            if (random.nextInt(ambientSoundFrequency) == 0) {
                 level.playLocalSound(
                         pos.getX() + 0.5,
                         pos.getY() + 0.5,
                         pos.getZ() + 0.5,
-                        SoundEvents.WATER_AMBIENT,
-                        SoundSource.AMBIENT,
+                        ambientSoundEvent,
+                        ambientSoundSource,
                         random.nextFloat() * 0.25F + 0.75F,
                         random.nextFloat() + 0.5F,
                         false
@@ -103,36 +113,13 @@ public abstract class AneyraWaterFluid extends FlowingFluid {
         effectApplier.apply(InsideBlockEffectType.EXTINGUISH);
     }
 
-    public void setSlopeFindDistance(int slopeFindDistance) {
-        this.slopeFindDistance = slopeFindDistance;
-    }
-
     @Override
     public int getSlopeFindDistance(final LevelReader level) {
-        return 4;
-    }
-
-    public void setDropOff(int dropOff) {
-        this.dropOff = dropOff;
+        return slopeFindDistance;
     }
 
     @Override
-    public int getDropOff(final LevelReader level) {
-
-//        if (dropOff == 1) {
-//            dropOff = 0;
-//            return 1;
-//        }
-//        if (dropOff == 0) {
-//            dropOff = 1;
-//            return 0;
-//        }
-        return dropOff;
-    }
-
-    public void setTickDelay(int tickDelay){
-        this.tickDelay = tickDelay;
-    }
+    public int getDropOff(final LevelReader level) { return dropOff; }
 
     @Override
     public int getTickDelay(final LevelReader level) {
@@ -157,16 +144,17 @@ public abstract class AneyraWaterFluid extends FlowingFluid {
     public abstract Fluid getFlowing();
 
     public static class Flowing extends AneyraWaterFluid {
+        Supplier<Fluid> Source;
+
+        public Flowing(AneyraFluidProperties.WaterProperties properties, Supplier<Fluid> source) {
+            super(properties);
+            this.Source = source;
+        }
+
         @Override
         protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
             super.createFluidStateDefinition(builder);
             builder.add(LEVEL);
-        }
-
-        Fluid Source;
-
-        public void setSource(Fluid Source) {
-            this.Source = Source;
         }
 
 
@@ -177,7 +165,7 @@ public abstract class AneyraWaterFluid extends FlowingFluid {
 
         @Override
         public Fluid getSource() {
-            return Source;
+            return Source.get();
         }
 
         @Override
@@ -193,21 +181,22 @@ public abstract class AneyraWaterFluid extends FlowingFluid {
 
         @Override
         public boolean isSame(Fluid fluid) {
-            return fluid == Source || fluid == this;
+            return fluid == Source.get() || fluid == this;
         }
 
     }
 
     public static class Source extends AneyraWaterFluid {
-        Fluid Flowing;
+        Supplier<Fluid> Flowing;
 
-        public void setFlowing(Fluid Flowing) {
-            this.Flowing = Flowing;
+        public Source(AneyraFluidProperties.WaterProperties properties, Supplier<Fluid> flowing) {
+            super(properties);
+            this.Flowing = flowing;
         }
 
         @Override
         public Fluid getFlowing() {
-            return Flowing;
+            return Flowing.get();
         }
 
         @Override
@@ -228,7 +217,7 @@ public abstract class AneyraWaterFluid extends FlowingFluid {
 
         @Override
         public boolean isSame(Fluid fluid) {
-            return fluid == this || fluid == Flowing;
+            return fluid == this || fluid == Flowing.get();
         }
 
     }
