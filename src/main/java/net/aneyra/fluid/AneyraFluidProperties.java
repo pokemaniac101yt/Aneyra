@@ -102,7 +102,7 @@ public class AneyraFluidProperties {
         private float heightFactor = 9.0F;
         private int fastTick = 10;
         private int slowTick = 30;
-        private Block stone = Blocks.STONE;
+        private Supplier<Block> stone = () -> Blocks.STONE;
 
         private LavaProperties() {
         }
@@ -134,7 +134,7 @@ public class AneyraFluidProperties {
             return this;
         }
 
-        public LavaProperties stone(Block stone) {
+        public LavaProperties stone(Supplier<Block> stone) {
             this.stone = stone;
             return this;
         }
@@ -149,7 +149,7 @@ public class AneyraFluidProperties {
 
         public int slowTick() { return slowTick; }
 
-        public Block stone() { return stone; }
+        public Supplier<Block> stone() { return stone; }
 
 
     }

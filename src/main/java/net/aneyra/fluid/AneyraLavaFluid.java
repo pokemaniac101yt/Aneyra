@@ -42,7 +42,7 @@ public abstract class AneyraLavaFluid extends FlowingFluid {
     float heightFactor;
     int fastTick;
     int slowTick;
-    Block stone;
+    Supplier<Block> stone;
 
     protected AneyraLavaFluid(AneyraFluidProperties.LavaProperties properties) {
         super();
@@ -215,8 +215,8 @@ public abstract class AneyraLavaFluid extends FlowingFluid {
         if (direction == Direction.DOWN) {
             FluidState fluidState = level.getFluidState(pos);
             if (this.is(FluidTags.LAVA) && fluidState.is(FluidTags.WATER)) {
-                if (state.getBlock() instanceof LiquidBlock) {
-                    level.setBlock(pos, stone.defaultBlockState(), 3);
+                if (state.getBlock() instanceof LiquidBlock || state.getBlock() instanceof AneyraLiquidBlock) {
+                    level.setBlock(pos, stone.get().defaultBlockState(), 3);
                 }
 
                 this.fizz(level, pos);

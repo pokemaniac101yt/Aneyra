@@ -1,6 +1,7 @@
 package net.aneyra.block;
 
 import com.mojang.serialization.MapCodec;
+import net.aneyra.fluid.AneyraLiquidBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
@@ -80,7 +81,7 @@ public class AneyraSpongeBlock extends Block {
                 } else if (state.getBlock() instanceof BucketPickup bucketPickup && !bucketPickup.pickupBlock(null, level, pos, state).isEmpty()) {
                     return BlockPos.TraversalNodeStatus.ACCEPT;
                 } else {
-                    if (state.getBlock() instanceof LiquidBlock) {
+                    if (state.getBlock() instanceof LiquidBlock || state.getBlock() instanceof AneyraLiquidBlock) {
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                     } else {
                         if (!state.is(Blocks.KELP) && !state.is(Blocks.KELP_PLANT) && !state.is(Blocks.SEAGRASS) && !state.is(Blocks.TALL_SEAGRASS)) {
