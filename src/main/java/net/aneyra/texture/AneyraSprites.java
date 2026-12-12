@@ -3,6 +3,7 @@ package net.aneyra.texture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
+import net.aneyra.AneyraLogger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -29,44 +30,6 @@ public class AneyraSprites {
             Consumer<NativeImage> modifier
     ) {
         update(spriteId, modifier, false);
-
-        RenderSystem.assertOnRenderThread();
-
-        TextureAtlas atlas = Minecraft.getInstance()
-                .getAtlasManager()
-                .getAtlasOrThrow(AtlasIds.BLOCKS);
-
-        TextureAtlasSprite sprite = atlas.getSprite(spriteId);
-
-        if (!sprite.contents().name().equals(spriteId)) {
-            throw new IllegalArgumentException(
-                    "Unknown sprite: " + spriteId
-            );
-        }
-
-        NativeImage image = sprite.contents().byMipLevel[0];
-
-        GpuTexture texture = atlas.getTexture();
-
-        modifier.accept(image);
-
-        int x = Math.round(sprite.getU0() * texture.getWidth(0));
-        int y = Math.round(sprite.getV0() * texture.getHeight(0));
-
-        RenderSystem.getDevice()
-                .createCommandEncoder()
-                .writeToTexture(
-                        texture,
-                        image,
-                        0,
-                        0,
-                        x,
-                        y,
-                        image.getWidth(),
-                        image.getHeight(),
-                        0,
-                        0
-                );
     }
 
     public static void update(
@@ -110,6 +73,14 @@ public class AneyraSprites {
         } else {
             PERSISTENT_SPRITES.remove(spriteId);
         }
+
+        AneyraLogger.LOGGER.info(
+                "[SPRITES] Updated sprite: {} ({}x{}, persistent: {})",
+                spriteId,
+                image.getWidth(),
+                image.getHeight(),
+                persistent
+        );
     }
 
     private static void upload(
@@ -164,6 +135,17 @@ public class AneyraSprites {
 
             if (image.getWidth() != saved.width()
                     || image.getHeight() != saved.height()) {
+
+                AneyraLogger.LOGGER.warn(
+                        "[Sprites] Cannot restore {}: dimensions changed "
+                                + "from {}x{} to {}x{}",
+                        spriteId,
+                        saved.width(),
+                        saved.height(),
+                        image.getWidth(),
+                        image.getHeight()
+                );
+
                 return;
             }
 
@@ -178,6 +160,13 @@ public class AneyraSprites {
             }
 
             upload(atlas, sprite, image);
+
+            AneyraLogger.LOGGER.info(
+                    "[Sprites] Restored persistent sprite: {} ({}x{})",
+                    spriteId,
+                    saved.width(),
+                    saved.height()
+            );
         });
     }
 }
